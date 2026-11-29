@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 
 // ============================================================================
@@ -57,10 +58,23 @@ function TarjetaExpediente({ alumno, seleccionado, onSeleccionar }) {
 export default function DemoIntegradora() {
   const [soloAprobados, setSoloAprobados] = useState(false);
   const [seleccionado, setSeleccionado] = useState(null);
+  const [busqueda, setBusqueda] = useState('');
+  const [orden, setOrden] = useState('nota-desc');
 
-  const listaFiltrada = soloAprobados
-    ? EXPEDIENTES.filter((a) => a.nota >= 5)
-    : EXPEDIENTES;
+  // Aplicamos el filtro de aprobados y la búsqueda por nombre
+  const listaFiltrada = EXPEDIENTES.filter((a) => {
+    const cumpleAprobados = !soloAprobados || a.nota >= 5;
+    const cumpleBusqueda = a.nombre.toLowerCase().includes(busqueda.toLowerCase());
+    return cumpleAprobados && cumpleBusqueda;
+  });
+
+  // Ordenamos la lista filtrada según la opción seleccionada
+  const listaOrdenada = [...listaFiltrada].sort((a, b) => {
+    if (orden === 'nota-desc') return b.nota - a.nota;
+    if (orden === 'nota-asc') return a.nota - b.nota;
+    if (orden === 'nombre-asc') return a.nombre.localeCompare(b.nombre);
+    return 0;
+  });
 
   return (
     <>
@@ -86,16 +100,50 @@ export default function DemoIntegradora() {
           )}
         </div>
 
-        <div className="grid-2">
-          {listaFiltrada.map((alumno) => (
-            <TarjetaExpediente
-              key={alumno.id}
-              alumno={alumno}
-              seleccionado={seleccionado?.id === alumno.id}
-              onSeleccionar={setSeleccionado}
+        <div className="grid-2" style={{ marginBottom: '1rem' }}>
+          <div>
+            <label htmlFor="buscar-expediente">Buscar alumno por nombre:</label>
+            <input
+              id="buscar-expediente"
+              type="text"
+              className="input"
+              placeholder="Escribe un nombre..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
             />
-          ))}
+          </div>
+
+          <div>
+            <label htmlFor="orden-expedientes">Ordenar expedientes:</label>
+            <select
+              id="orden-expedientes"
+              className="input"
+              value={orden}
+              onChange={(e) => setOrden(e.target.value)}
+            >
+              <option value="nota-desc">Nota (mayor a menor)</option>
+              <option value="nota-asc">Nota (menor a mayor)</option>
+              <option value="nombre-asc">Nombre (A-Z)</option>
+            </select>
+          </div>
         </div>
+
+        {listaOrdenada.length > 0 ? (
+          <div className="grid-2">
+            {listaOrdenada.map((alumno) => (
+              <TarjetaExpediente
+                key={alumno.id}
+                alumno={alumno}
+                seleccionado={seleccionado?.id === alumno.id}
+                onSeleccionar={setSeleccionado}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="subtitle">
+            No se encontraron expedientes con esos criterios.
+          </p>
+        )}
 
         <p className="file-hint">
           Archivo para mostrar en VS Code: <code className="code-inline">src/components/06_DemoIntegradora.jsx</code>
