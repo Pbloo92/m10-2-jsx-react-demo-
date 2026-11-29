@@ -12,7 +12,7 @@ import { useState } from 'react';
 // - Comunicación mediante props y composición de componentes
 // ============================================================================
 
-const EXPEDIENTES = [
+const EXPEDIENTES_INICIALES = [
   { id: 101, nombre: 'Lucía Serrano', nota: 8.7, modulos: ['DI', 'PSP', 'AD'] },
   { id: 102, nombre: 'Marcos Vega', nota: 4.3, modulos: ['DI', 'SGE'] },
   { id: 103, nombre: 'Sofía Navarro', nota: 9.5, modulos: ['DI', 'PSP', 'AD', 'PMDM'] }
@@ -56,13 +56,38 @@ function TarjetaExpediente({ alumno, seleccionado, onSeleccionar }) {
 }
 
 export default function DemoIntegradora() {
+  const [expedientes, setExpedientes] = useState(EXPEDIENTES_INICIALES);
   const [soloAprobados, setSoloAprobados] = useState(false);
   const [seleccionado, setSeleccionado] = useState(null);
   const [busqueda, setBusqueda] = useState('');
   const [orden, setOrden] = useState('nota-desc');
 
+  // Estados del formulario de alta de expedientes
+  const [nombreNuevo, setNombreNuevo] = useState('');
+  const [notaNueva, setNotaNueva] = useState('');
+  const [modulosNuevos, setModulosNuevos] = useState('');
+
+  // Añadimos un nuevo expediente
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    const nuevoAlumno = {
+      id: crypto.randomUUID(),
+      nombre: nombreNuevo.trim(),
+      nota: Number(notaNueva),
+      modulos: modulosNuevos.split(',').map((mod) => mod.trim()).filter((mod) => mod !== '')
+    };
+
+    setExpedientes((prev) => [...prev, nuevoAlumno]);
+
+    // Limpiamos el formulario
+    setNombreNuevo('');
+    setNotaNueva('');
+    setModulosNuevos('');
+  };
+
   // Aplicamos el filtro de aprobados y la búsqueda por nombre
-  const listaFiltrada = EXPEDIENTES.filter((a) => {
+  const listaFiltrada = expedientes.filter((a) => {
     const cumpleAprobados = !soloAprobados || a.nota >= 5;
     const cumpleBusqueda = a.nombre.toLowerCase().includes(busqueda.toLowerCase());
     return cumpleAprobados && cumpleBusqueda;
@@ -99,6 +124,56 @@ export default function DemoIntegradora() {
             </span>
           )}
         </div>
+
+        {/* Formulario para añadir nuevos expedientes */}
+        <form onSubmit={handleSubmit} className="card" style={{ marginBottom: '1rem' }}>
+          <h3>Alta de nuevo expediente</h3>
+
+          <div className="grid-2">
+            <div>
+              <label htmlFor="nombre-nuevo">Nombre completo:</label>
+              <input
+                id="nombre-nuevo"
+                type="text"
+                className="input"
+                value={nombreNuevo}
+                onChange={(e) => setNombreNuevo(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="nota-nueva">Nota (0-10):</label>
+              <input
+                id="nota-nueva"
+                type="number"
+                className="input"
+                min="0"
+                max="10"
+                step="0.1"
+                value={notaNueva}
+                onChange={(e) => setNotaNueva(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="modulos-nuevos">Módulos (separados por comas):</label>
+            <input
+              id="modulos-nuevos"
+              type="text"
+              className="input"
+              placeholder="DI, PSP, AD"
+              value={modulosNuevos}
+              onChange={(e) => setModulosNuevos(e.target.value)}
+            />
+          </div>
+
+          <button type="submit" className="btn btn-primary">
+            Añadir expediente
+          </button>
+        </form>
 
         <div className="grid-2" style={{ marginBottom: '1rem' }}>
           <div>
