@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import ResumenKPIs from './ResumenKPIs';
 
 // ============================================================================
@@ -18,6 +18,8 @@ const EXPEDIENTES_INICIALES = [
   { id: 102, nombre: 'Marcos Vega', nota: 4.3, modulos: ['DI', 'SGE'] },
   { id: 103, nombre: 'Sofía Navarro', nota: 9.5, modulos: ['DI', 'PSP', 'AD', 'PMDM'] }
 ];
+
+const CLAVE_LOCAL = 'expedientes-dam2';
 
 function TarjetaExpediente({ alumno, seleccionado, onSeleccionar }) {
   const aprobado = alumno.nota >= 5;
@@ -57,7 +59,16 @@ function TarjetaExpediente({ alumno, seleccionado, onSeleccionar }) {
 }
 
 export default function DemoIntegradora() {
-  const [expedientes, setExpedientes] = useState(EXPEDIENTES_INICIALES);
+  // Cargamos los expedientes guardados o los iniciales
+  const [expedientes, setExpedientes] = useState(() => {
+    try {
+      const guardados = localStorage.getItem(CLAVE_LOCAL);
+      return guardados ? JSON.parse(guardados) : EXPEDIENTES_INICIALES;
+    } catch {
+      return EXPEDIENTES_INICIALES;
+    }
+  });
+
   const [soloAprobados, setSoloAprobados] = useState(false);
   const [seleccionado, setSeleccionado] = useState(null);
   const [busqueda, setBusqueda] = useState('');
@@ -67,6 +78,11 @@ export default function DemoIntegradora() {
   const [nombreNuevo, setNombreNuevo] = useState('');
   const [notaNueva, setNotaNueva] = useState('');
   const [modulosNuevos, setModulosNuevos] = useState('');
+
+  // Guardamos automáticamente los expedientes cada vez que cambian
+  useEffect(() => {
+    localStorage.setItem(CLAVE_LOCAL, JSON.stringify(expedientes));
+  }, [expedientes]);
 
   // Añadimos un nuevo expediente
   const handleSubmit = (e) => {
@@ -85,6 +101,16 @@ export default function DemoIntegradora() {
     setNombreNuevo('');
     setNotaNueva('');
     setModulosNuevos('');
+  };
+
+  // Restauramos los expedientes originales
+  const restablecerDatos = () => {
+    localStorage.removeItem(CLAVE_LOCAL);
+    setExpedientes(EXPEDIENTES_INICIALES);
+    setSeleccionado(null);
+    setBusqueda('');
+    setSoloAprobados(false);
+    setOrden('nota-desc');
   };
 
   // Aplicamos el filtro de aprobados y la búsqueda por nombre
@@ -117,6 +143,14 @@ export default function DemoIntegradora() {
             onClick={() => setSoloAprobados((prev) => !prev)}
           >
             {soloAprobados ? 'Mostrar todos los alumnos' : 'Filtrar solo aprobados (>= 5)'}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={restablecerDatos}
+          >
+            Restablecer datos iniciales
           </button>
 
           {seleccionado && (
